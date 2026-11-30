@@ -17,78 +17,83 @@ const sums = regional.reduce(({ cross, rates, efficiencies }, row) => {
 }, { cross: 0, rates: 0, efficiencies: 0 });
 const correlation = (sums.cross / Math.sqrt(sums.rates * sums.efficiencies)).toFixed(3);
 const byRate = [...regional].sort((a, b) => rate(a) - rate(b));
-const describeRate = row => `${row.region} in ${row.year} (${rate(row).toFixed(2)})`;
 const highEfficiency = regional.filter(row => efficiency(row) >= 75).length;
 const annualTotals = national.map(row => `${formatCount(row.total_crime_incidents)} in ${row.year}`);
-const nationalFinding = `National reported incidents fell from ${annualTotals[0]} to ${annualTotals.at(-1)}, a decrease of ${Math.abs(nationalChange).toFixed(2)}%.`;
+const highestRate = byRate.at(-1);
+const lowestRate = byRate[0];
+const nationalDecrease = Math.abs(nationalChange).toFixed(2);
 
 export const chartTypes = [
   {
     id: '01_scatterplot',
     name: 'Scatterplot',
-    detail: 'Average monthly crime rate (per 100,000 population), crime solution efficiency (%), and year',
-    question: 'What relationship exists between average monthly crime rates and crime solution efficiency across Philippine regions?',
-    interpretation: `Each point represents a region in one year. The cloud generally rises with considerable spread, especially at lower rates. ${highEfficiency} of ${regional.length} observations have efficiency of at least 75%, and pooled Pearson r is ${correlation}.`,
-    limit: 'Pooling five observations per region mixes within-region changes and differences between regions. The association is descriptive and does not establish causation.',
-    implementation: 'ggplot2 maps year as a factor in aes() and draws points with geom_point(). Seaborn maps year with hue in scatterplot(), then Matplotlib sets the labels and positions the legend.',
-    presentation: 'R uses discrete hues and a minimal grid. Python uses a viridis palette and white point outlines. The discrete hues help distinguish years, while the outlines help separate overlapping marks. Both plots still have some overlap.',
+    detail: 'Average monthly crime rate and crime solution efficiency, with points colored by year.',
+    question: 'How are average monthly crime rates and crime solution efficiency related across Philippine regions?',
+    interpretation: 'Each dot shows one region in one year. The dots generally rise from left to right, so observations with higher crime rates tended to have higher solution efficiency. The dots are spread out, especially at lower crime rates.',
+    limit: 'The chart combines five years of data for each region. Differences between regions and changes within the same region can both contribute to the pattern.',
+    answer: `Across all ${regional.length} region-year observations, the Pearson correlation was ${correlation}. This positive relationship alone cannot tell us whether one indicator affects the other.`,
+    implementation: 'In R, we used geom_point() and treated each year as a category for coloring the points. In Python, we used Seaborn’s scatterplot() with year as the hue and Matplotlib to set the labels and position the legend.',
+    presentation: 'The R chart uses distinct colors for each year and a light grid. The Python chart uses the viridis palette and white outlines, which help separate some overlapping points.',
   },
   {
     id: '02_line_plot',
     name: 'Line plot',
-    detail: 'Year and national reported crime incidents (count)',
-    question: 'What trends and fluctuations can be observed in reported crime incidents in the Philippines from 2020 to 2024?',
-    interpretation: `National incidents fell to ${annualTotals[1]}, rose to ${annualTotals[2]} and then ${annualTotals[3]}, and fell again to ${annualTotals[4]}. ${nationalFinding}`,
-    limit: 'The vertical axis starts at 350,000, which emphasizes the year-to-year changes. The series contains five annual totals.',
-    implementation: 'ggplot2 layers geom_line(), geom_point(), and geom_text(). Seaborn uses lineplot() with markers and adds individual labels with Matplotlib annotate().',
-    presentation: 'Both use a blue line, annual ticks, and comma-formatted counts above each point. Direct labels make exact totals easy to compare. R controls label placement through its text layer, and Python controls offsets in points with Matplotlib.',
+    detail: 'Total reported crime incidents in the Philippines from 2020 to 2024.',
+    question: 'How did reported crime incidents in the Philippines change from 2020 to 2024?',
+    interpretation: `The national total fell from ${annualTotals[0]} to ${annualTotals[1]}. It rose to ${annualTotals[2]} and ${annualTotals[3]}, then dropped to ${annualTotals[4]}.`,
+    limit: 'The chart shows five annual totals. The vertical scale is limited to around 350,000–415,000 to make year-to-year changes easier to see.',
+    answer: `Reported incidents fell by ${nationalDecrease}% overall. The 2021 total was the lowest of the five years, and the increase through 2023 stayed below the 2020 total.`,
+    implementation: 'In R, we built the line, dots, and labels in separate ggplot2 layers using geom_line(), geom_point(), and geom_text(). In Python, Seaborn’s lineplot() drew the line and markers, and Matplotlib’s annotate() added the counts.',
+    presentation: 'Both charts use a blue line and print the exact count above each point. In R, we placed the labels through the text layer. In Python, we set how far above each marker the label would appear.',
   },
   {
     id: '03_heatmap',
     name: 'Heatmap',
-    detail: 'Region, year, and average monthly crime rate (per 100,000 population)',
-    question: 'How do average monthly crime rates vary across Philippine regions and years?',
-    interpretation: `The cells show the reported rate for each region and year. Rates vary across both dimensions, with the highest cell at ${describeRate(byRate.at(-1))} and the lowest at ${describeRate(byRate[0])} per 100,000 population.`,
-    limit: 'Cell labels round the source rates to one decimal place. Each rate summarizes an entire region.',
-    implementation: 'ggplot2 layers geom_tile() and geom_text() directly on the long data. Python pivots the data to a region-by-year matrix and uses heatmap() with built-in annotations.',
-    presentation: 'R uses a custom light-to-red gradient and Python uses YlOrRd. The charts place regions in opposite vertical order. Both use printed cell values to support precise reading where colors are similar, although the 17 rows are best read at full size.',
+    detail: 'Average monthly crime rate by region and year, per 100,000 people.',
+    question: 'How did average monthly crime rates vary by region and year?',
+    interpretation: `Darker cells show higher rates. The highest rate was ${rate(highestRate).toFixed(2)} in ${highestRate.region} in ${highestRate.year}, and the lowest was ${rate(lowestRate).toFixed(2)} in ${lowestRate.region} in ${lowestRate.year}. Both rates are per 100,000 people.`,
+    limit: 'The chart labels round each rate to one decimal place. Each cell summarizes a whole region, so it cannot show differences within that region.',
+    answer: 'NCR had comparatively high rates throughout the five years, while BARMM stayed near the lower end. Rates also changed within regions. For example, Davao Region’s rate peaked in 2021 and fell in each of the next three years.',
+    implementation: 'In R, ggplot2 draws the colored tiles with geom_tile() and adds the numbers with geom_text(). In Python, we first arranged the data into a table with regions as rows and years as columns, then used Seaborn’s heatmap() to draw and label the cells.',
+    presentation: 'The R chart uses a custom light-to-red scale, and the Python chart uses the YlOrRd palette. The regions run in opposite order, but both charts print the values so similar shades are easier to compare.',
   },
   {
     id: '04_cluster_map',
     name: 'Cluster map',
-    detail: 'Region and ten standardized features (five annual crime rates and five annual solution-efficiency percentages)',
-    question: 'What similarities and groupings can be identified among regions based on selected crime indicators?',
-    interpretation: 'The row dendrogram shows which regional profiles merge as Ward hierarchical clustering proceeds. Bicol and Northern Mindanao form an early pair, as do CAR and Ilocos. Each column is standardized across regions using its sample standard deviation. Positive and negative z-scores indicate values above and below that column’s mean.',
-    limit: 'The branches describe similarity across the selected indicators and years. No fixed cluster count is imposed, and the clusters do not locate geographical crime hotspots or measure physical proximity.',
-    implementation: 'R passes the prepared z-score matrix to pheatmap with Euclidean distance and Ward.D2 linkage. Python computes the same column-wise z-scores and uses clustermap() with Euclidean distance and Ward linkage. Both cluster rows and retain the original feature order.',
-    presentation: 'Both use a row dendrogram and diverging colors. R uses a custom blue–white–red palette, while Python centers vlag at zero and labels the color bar. The color scale helps read departures from the mean, and the dendrogram communicates similarity. Rotated feature labels benefit from a full-size view.',
+    detail: 'Regional profiles based on five annual crime rates and five annual solution-efficiency percentages.',
+    question: 'Which regions had similar crime rates and crime solution efficiency over the five years?',
+    interpretation: 'The branches on the left show which regions have similar profiles across the ten indicators. The colors show how each region compares with the mean for that column. Positive scores are above the mean, and negative scores are below it.',
+    limit: 'The groupings depend on the indicators and years we chose. The branches show similarities in the data and cannot identify local crime hotspots or tell us how far apart the regions are.',
+    answer: 'Bicol and Northern Mindanao join on an early branch, and CAR and Ilocos form another early pair. These pairs have similar profiles across the selected indicators. We left the full tree visible without choosing a fixed number of groups.',
+    implementation: 'Python standardizes each column across regions using the sample standard deviation. R’s pheatmap uses the resulting scores with Ward.D2 linkage, while Seaborn’s clustermap() uses Ward linkage. Both use Euclidean distance to compare regions and keep the columns in their original order.',
+    presentation: 'Both charts use blue and red to show values below and above the column average. R uses a custom blue–white–red palette, and Python uses vlag centered at zero with a labeled color scale. The angled year labels are easier to read at full size.',
   },
 ];
 
 export const findings = [
-  `${nationalFinding} The annual series fluctuated across the study period.`,
-  `The National Capital Region (NCR) recorded a comparatively high rate, including ${describeRate(byRate.at(-1))}. BARMM recorded comparatively low rates, including ${describeRate(byRate[0])}. Rates are per 100,000 population.`,
-  `The pooled regional scatterplot shows a positive association (Pearson r = ${correlation}).`,
-  'Hierarchical clustering identifies regions with similar standardized crime-rate and solution-efficiency profiles.',
+  'The national total ended below its 2020 level after falling in 2021, rising for two years, and dropping again in 2024.',
+  'The heatmap shows differences both between regions and from one year to the next.',
+  `${highEfficiency} of the ${regional.length} region-year observations had crime solution efficiency of at least 75%.`,
+  'The cluster map shows that some regions had similar profiles when we looked at crime rates and solution efficiency together.',
 ];
 
-export const comparisonAnswer = 'ggplot2 builds the first three charts through composable layers and scales. Seaborn provides plot-specific functions, with Matplotlib handling layout and annotations. Both make the main patterns readable through consistent axes or labeled cells. Legend palettes, row ordering, and annotation controls account for specific presentation differences. The clustered heatmap uses pheatmap in R and Seaborn in Python.';
+export const comparisonAnswer = 'Both sets of charts tell the same overall story because they use the same data. We built the scatterplot, line plot, and heatmap in R by adding layers in ggplot2. In Python, we used a separate Seaborn function for each chart and used Matplotlib for details such as labels and layout. For the cluster map, we used pheatmap in R and clustermap() in Python. Colors, label placement, and the heatmap row order are the most visible differences.';
 
 export const workflow = [
-  'Acquire Philippine Statistics Authority (PSA) OpenSTAT Table 17.4, based on the Philippine National Police Crime Information Reporting and Analysis System (PNP-CIRAS). The supplied extract came through the independent Philippine Data Explorer mirror.',
-  'Prepare the long indicator records and reshape them into one observation per geographic entry and year, with one column per indicator. Flag the national aggregate for separate analysis.',
-  'Explore national totals by year, regional rate distributions, and pooled associations between rate and solution efficiency.',
-  'Develop the scatterplot, line plot, and heatmap in R with ggplot2 and the clustered heatmap with pheatmap.',
-  'Develop all four Python figures in Seaborn, with Matplotlib for labels, axes, and layout.',
-  'Standardize each of ten annual rate and efficiency columns to sample z-scores across regions. Cluster the 17 regional rows with Euclidean distance and Ward linkage.',
-  'Compare the paired figures and source implementations, including annotation, encoding, and readability.',
-  'Summarize observed patterns and interpret them within the study’s descriptive scope.',
+  'We used Philippine Statistics Authority (PSA) OpenSTAT Table 17.4, which draws on the Philippine National Police Crime Information Reporting and Analysis System (PNP-CIRAS). We accessed the table through the Philippine Data Explorer mirror.',
+  'We reorganized the records so each row represented one region or the Philippines as a whole in one year, with a separate column for each indicator.',
+  'We used the national rows for the yearly incident totals and the regional rows to compare crime rates and solution efficiency.',
+  'In R, we used ggplot2 for the scatterplot, line plot, and heatmap, and pheatmap for the cluster map.',
+  'In Python, we made all four charts with Seaborn and used Matplotlib to adjust labels, axes, and layout.',
+  'For the cluster map, we converted each of the ten columns to z-scores so the rates and percentages could be compared on the same scale. We then grouped the 17 regions using Euclidean distance and Ward’s method.',
+  'We compared each R and Python chart pair to see how the colors, labels, and layout affected readability.',
+  'We summarized the patterns we saw and considered what the available data could tell us.',
 ];
 
-export const conclusion = `${nationalFinding} The figures show substantial regional differences in average monthly rates, a positive pooled association with solution efficiency, and groups of regions with similar standardized profiles. Static figures make the national timeline, regional contrasts, and multivariate patterns easier to inspect and document.`;
+export const conclusion = 'Reported crime incidents in the Philippines ended lower in 2024 than in 2020, with increases in between. Crime rates varied by region and year, and higher rates tended to appear alongside higher solution efficiency. The cluster map showed that some regions had similar patterns across both indicators. Making the same charts in R and Python helped us see how choices such as labels and layout affect readability.';
 
 export const limitations = [
-  'The dataset covers officially reported incidents. Reporting practices and administrative definitions can affect comparisons across places and years.',
-  'The analysis is descriptive. Repeated observations within regions and the pooled correlation do not establish causal effects.',
-  'Regional aggregates conceal local variation. Hierarchical clustering summarizes statistical similarity regardless of physical proximity.',
+  'The figures cover officially reported incidents. Differences in how incidents are reported or recorded can affect comparisons across places and years.',
+  'Our study describes patterns in five years of data. The combined scatterplot includes repeated measurements of the same regions. It shows how the two indicators move together across those observations, while the study design leaves cause and effect unanswered.',
+  'Regional figures can hide differences between cities and municipalities. Similar profiles in the cluster map do not imply similar safety conditions in every community.',
 ];

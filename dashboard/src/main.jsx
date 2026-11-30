@@ -92,7 +92,7 @@ function App() {
       </nav>
       <div className="sidebar-foot">
         <div className="status-dot" aria-hidden="true"/>
-        <div><strong>Official aggregated statistics</strong><small>PSA OpenSTAT / PNP-CIRAS</small></div>
+        <div><strong>Official crime statistics</strong><small>PSA OpenSTAT / PNP-CIRAS</small></div>
       </div>
     </aside>
     <main className="main" id="main-content" tabIndex={-1}>
@@ -100,7 +100,7 @@ function App() {
         <div>
           <div className="eyebrow">DATA VISUALIZATION CASE STUDY</div>
           <h1>Crime Statistics &amp; Public Safety</h1>
-          <p>Regional patterns, trends, and public safety indicators in the Philippines.</p>
+          <p>Explore reported crime, crimes solved, and regional crime rates in the Philippines from 2020 to 2024.</p>
         </div>
         <button className="download" onClick={downloadData}><Download size={16} aria-hidden="true"/> Export CSV</button>
       </header>
@@ -109,7 +109,7 @@ function App() {
           <div className="section-head">
             <div>
               <h2>{isNational ? 'National overview' : 'Regional overview'}</h2>
-              <p>{isNational ? 'Official PSA indicators • 2020–2024' : region + ' · ' + year}</p>
+              <p>{isNational ? 'Philippines' : region} · {year}</p>
             </div>
             <div className="filters" role="group" aria-label="Overview filters">
               <FilterSelect id="overview-year" label="Selected year" value={year} options={years} onChange={value => setYear(Number(value))}/>
@@ -129,10 +129,10 @@ function App() {
           </div>
           <div className="insight">
             <Info size={18} aria-hidden="true"/>
-            <span>From {firstYear} to {lastYear}, reported incidents in {isNational ? 'the Philippines' : region} changed by <strong>{pct(incidentChange)}</strong> ({fmt(firstCount)} to {fmt(lastCount)}). This is descriptive and does not establish causation. Regional crime rates are not incident counts.</span>
+            <span>Reported crime incidents in {isNational ? 'the Philippines' : region} went from {fmt(firstCount)} in {firstYear} to {fmt(lastCount)} in {lastYear}. That’s a <strong>{pct(Math.abs(incidentChange))} {incidentChange < 0 ? 'decrease' : 'increase'}</strong> over the five-year period.</span>
           </div>
           <div className="section-head">
-            <div><h2>Visualization gallery</h2><p>Eight principal outputs · 4 Seaborn + 4 R</p></div>
+            <div><h2>Visualization gallery</h2><p>Four chart types, each made in R and Python.</p></div>
             <button className="text-link" onClick={() => setTab('compare')}>Compare full-size charts →</button>
           </div>
           <div className="gallery">
@@ -147,7 +147,7 @@ function App() {
           <section className="panel" aria-labelledby="snapshot-heading">
             <div className="panel-header">
               <h2 id="snapshot-heading">Regional snapshot · {year}</h2>
-              <span>Sorted by average monthly crime rate</span>
+              <span>Highest average monthly crime rate first</span>
             </div>
             <MiniTable rows={filtered.slice(0, region === allRegions ? 8 : 1)} labelledBy="snapshot-heading"/>
             {region === allRegions && <button className="text-link table-link" onClick={() => setTab('dataset')}>See all 17 regions →</button>}
@@ -157,7 +157,7 @@ function App() {
         {tab === 'findings' && <Findings/>}
         {tab === 'dataset' && <>
           <div className="section-head">
-            <div><h2>Dataset explorer</h2><p>90 region-year rows: 85 regional observations + 5 national totals.</p></div>
+            <div><h2>Dataset explorer</h2><p>The dataset has 85 regional records and five national totals.</p></div>
             <div className="filters">
               <FilterSelect id="dataset-year" label="Year" value={year} options={years} onChange={value => setYear(Number(value))}/>
             </div>
@@ -174,7 +174,7 @@ function App() {
               .filter(d => d.year === year && d.region.toLowerCase().includes(search.toLowerCase()))
               .sort((a, b) => b.average_monthly_crime_rate - a.average_monthly_crime_rate)}/>
           </section>
-          <p className="disclaimer">Figures are from the selected PSA table, accessed through a third-party mirror. Rates are per 100,000 population; efficiency is a percentage. The Philippines national aggregate is excluded from this regional table.</p>
+          <p className="disclaimer">This table shows regional figures from PSA OpenSTAT Table 17.4, accessed through the Philippine Data Explorer mirror. Crime rates are per 100,000 people. Crime solution efficiency is shown as a percentage.</p>
         </>}
         {tab === 'about' && <Methodology/>}
         {tab === 'conclusions' && <Conclusions/>}
@@ -211,7 +211,7 @@ function ChartComparison({ chartIndex, setChartIndex, comparison, setComparison 
           onClick={() => setComparison(mode)}
         >{label}</button>)}
       </div>
-      <span>Click a chart to open the original image</span>
+      <span>Open a chart to see it at full size</span>
     </div>
     <div className={'compare-grid ' + (comparison === 'stack' ? 'stacked' : '')}>
       {Object.entries(libraries).map(([language, library]) => {
@@ -227,12 +227,12 @@ function ChartComparison({ chartIndex, setChartIndex, comparison, setComparison 
       })}
     </div>
     <section className="panel prose research">
-      <h2>Reading the paired charts</h2>
+      <h2>What the charts show</h2>
       <p>{chart.interpretation}</p>
       <p><strong>Limitations.</strong> {chart.limit}</p>
-      <h3>Implementation and code structure</h3>
+      <h3>How we made the charts</h3>
       <p>{chart.implementation}</p>
-      <h3>Formatting, customization, and readability</h3>
+      <h3>How the charts look</h3>
       <p>{chart.presentation}</p>
     </section>
   </>;
