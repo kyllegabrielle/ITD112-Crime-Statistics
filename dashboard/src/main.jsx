@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {LayoutDashboard,ChartColumn,Database,BookOpen,Download,Info,ExternalLink} from 'lucide-react';
 import data from './data.json';
 import './styles.css';
-import { chartTypes, formatCount as fmt, national, nationalChange, regional } from './research';
+import { chartTypes, formatCount as fmt, national, regional } from './research';
 import { Conclusions, Findings, Methodology } from './ResearchSections';
 const years = [2020, 2021, 2022, 2023, 2024];
 const defaultYear = 2024;
@@ -52,8 +52,17 @@ function App() {
   const filtered = useMemo(() => regional
     .filter(d => d.year === year && (region === allRegions || d.region === region))
     .sort((a, b) => b.average_monthly_crime_rate - a.average_monthly_crime_rate), [year, region]);
-  const nat = national.find(d => d.year === year);
-  const rate = filtered.reduce((a, d) => a + d.average_monthly_crime_rate, 0) / (filtered.length || 1);
+  const isNational = region === allRegions;
+  const overview = isNational ? national.find(d => d.year === year) : filtered[0];
+  const rate = isNational
+    ? filtered.reduce((sum, row) => sum + row.average_monthly_crime_rate, 0) / filtered.length
+    : overview.average_monthly_crime_rate;
+  const history = isNational ? national : regional.filter(d => d.region === region);
+  const firstYear = years[0];
+  const lastYear = years.at(-1);
+  const firstCount = history.find(d => d.year === firstYear).total_crime_incidents;
+  const lastCount = history.find(d => d.year === lastYear).total_crime_incidents;
+  const incidentChange = 100 * (lastCount / firstCount - 1);
   const hasFilters = year !== defaultYear || region !== allRegions;
 
   const downloadData = () => {
@@ -98,7 +107,10 @@ function App() {
       <div ref={content}>
         {tab === 'overview' && <>
           <div className="section-head">
-            <div><h2>National overview</h2><p>Official PSA indicators • 2020–2024</p></div>
+            <div>
+              <h2>{isNational ? 'National overview' : 'Regional overview'}</h2>
+              <p>{isNational ? 'Official PSA indicators • 2020–2024' : region + ' · ' + year}</p>
+            </div>
             <div className="filters" role="group" aria-label="Overview filters">
               <FilterSelect id="overview-year" label="Selected year" value={year} options={years} onChange={value => setYear(Number(value))}/>
               <FilterSelect id="overview-region" label="Region" value={region} options={[allRegions, ...regions]} onChange={setRegion} wide/>
@@ -110,14 +122,14 @@ function App() {
             </div>
           </div>
           <div className="metrics">
-            <Metric label={'Reported incidents · '+year} value={fmt(nat.total_crime_incidents)} note="National total" icon="▥"/>
-            <Metric label={'Crimes solved · '+year} value={fmt(nat.total_crimes_solved)} note="National total" icon="✓"/>
-            <Metric label={'Solution efficiency · '+year} value={pct(nat.crime_solution_efficiency_pct)} note="National percentage" icon="◉"/>
-            <Metric label={region === allRegions ? 'Mean regional crime rate' : 'Regional crime rate'} value={dec(rate)} note={'Per 100,000 population · '+year} icon="↗"/>
+            <Metric label={'Reported incidents · '+year} value={fmt(overview.total_crime_incidents)} note={isNational ? 'National total' : 'Regional total'} icon="▥"/>
+            <Metric label={'Crimes solved · '+year} value={fmt(overview.total_crimes_solved)} note={isNational ? 'National total' : 'Regional total'} icon="✓"/>
+            <Metric label={'Solution efficiency · '+year} value={pct(overview.crime_solution_efficiency_pct)} note={isNational ? 'National percentage' : 'Regional percentage'} icon="◉"/>
+            <Metric label={isNational ? 'Mean regional crime rate' : 'Regional crime rate'} value={dec(rate)} note={'Per 100,000 population · '+year} icon="↗"/>
           </div>
           <div className="insight">
             <Info size={18} aria-hidden="true"/>
-            <span>From 2020 to 2024, the national reported incident total changed by <strong>{nationalChange.toFixed(2)}%</strong> ({fmt(national[0].total_crime_incidents)} to {fmt(national.at(-1).total_crime_incidents)}). This is descriptive and does not establish causation. Regional crime rates are not incident counts.</span>
+            <span>From {firstYear} to {lastYear}, reported incidents in {isNational ? 'the Philippines' : region} changed by <strong>{pct(incidentChange)}</strong> ({fmt(firstCount)} to {fmt(lastCount)}). This is descriptive and does not establish causation. Regional crime rates are not incident counts.</span>
           </div>
           <div className="section-head">
             <div><h2>Visualization gallery</h2><p>Eight principal outputs · 4 Seaborn + 4 R</p></div>
